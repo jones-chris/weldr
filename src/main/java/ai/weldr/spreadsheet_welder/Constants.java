@@ -4,6 +4,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
+import org.apache.poi.ss.usermodel.FormulaError;
 
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -15,8 +16,6 @@ import java.util.function.Function;
 
 @Slf4j
 public class Constants {
-
-    public final static String METADATA = "metadata";
 
     public final static String INPUT_SHEET_PREFIX = "input_";
 
@@ -155,6 +154,22 @@ public class Constants {
 
         // todo:  make this throw a custom checked exception.
         if (cellType == CellType.ERROR) {
+            CellType rawType = cell.getCellType();
+            String code;
+            try {
+                code = FormulaError.forInt(cell.getErrorCellValue()).getString();
+            } catch (Exception e) {
+                code = "unknown(" + cell.getErrorCellValue() + ")";
+            }
+            log.error("Error cell {}!{}: rawType={}, resultType={}, errorCode={}, formula={}, rowIdx={}, colIdx={}",
+                    cell.getSheet().getSheetName(),
+                    cell.getAddress().formatAsString(),
+                    rawType,
+                    cellType,
+                    code,
+                    rawType == CellType.FORMULA ? cell.getCellFormula() : "n/a",
+                    cell.getRowIndex(), cell.getColumnIndex());
+
             throw new RuntimeException("Cell contains error at " + Constants.getCellAddress(cell));
         }
     }
@@ -171,8 +186,12 @@ public class Constants {
 
         switch (cellType) {
             case BLANK:
+                log.debug("Cell {} is blank", Constants.getCellAddress(cell));
+
                 return "";
             case BOOLEAN:
+                log.debug("Cell {} is boolean with value {}", Constants.getCellAddress(cell), cell.getBooleanCellValue());
+
                 return cell.getBooleanCellValue();
             case NUMERIC:
                 String format = cell.getCellStyle().getDataFormatString();
@@ -183,14 +202,20 @@ public class Constants {
                         return transformer.apply(cell);
                     } catch (Throwable t) {
                         log.error("Error encountered when transforming cell at {}", Constants.getCellAddress(cell));
+
                         throw t;
                     }
                 }
 
+                log.debug("Cell {} is numeric with value {}", Constants.getCellAddress(cell), cell.getNumericCellValue());
                 return cell.getNumericCellValue();
             case STRING:
+                log.debug("Cell {} is string with value {}", Constants.getCellAddress(cell), cell.getStringCellValue());
+
                 return cell.getStringCellValue();
             case ERROR:
+                log.debug("Cell {} is error with value {}", Constants.getCellAddress(cell), cell.getErrorCellValue());
+
                 return cell.getErrorCellValue();
             default:
                 return dataFormatter.formatCellValue(cell);
