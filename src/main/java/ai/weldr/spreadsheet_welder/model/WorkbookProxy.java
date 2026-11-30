@@ -28,7 +28,8 @@ public class WorkbookProxy implements AutoCloseable {
         try {
             this.workbook = new XSSFWorkbook(inputStream);
         } catch (IOException e) {
-            // todo:  Add logging here.
+            log.error("Error occurred while creating workbook from input stream", e);
+
             throw new RuntimeException(e);
         }
     }

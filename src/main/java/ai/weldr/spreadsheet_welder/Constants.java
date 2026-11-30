@@ -186,8 +186,12 @@ public class Constants {
 
         switch (cellType) {
             case BLANK:
+                log.debug("Cell {} is blank", Constants.getCellAddress(cell));
+
                 return "";
             case BOOLEAN:
+                log.debug("Cell {} is boolean with value {}", Constants.getCellAddress(cell), cell.getBooleanCellValue());
+
                 return cell.getBooleanCellValue();
             case NUMERIC:
                 String format = cell.getCellStyle().getDataFormatString();
@@ -198,14 +202,20 @@ public class Constants {
                         return transformer.apply(cell);
                     } catch (Throwable t) {
                         log.error("Error encountered when transforming cell at {}", Constants.getCellAddress(cell));
+
                         throw t;
                     }
                 }
 
+                log.debug("Cell {} is numeric with value {}", Constants.getCellAddress(cell), cell.getNumericCellValue());
                 return cell.getNumericCellValue();
             case STRING:
+                log.debug("Cell {} is string with value {}", Constants.getCellAddress(cell), cell.getStringCellValue());
+
                 return cell.getStringCellValue();
             case ERROR:
+                log.debug("Cell {} is error with value {}", Constants.getCellAddress(cell), cell.getErrorCellValue());
+
                 return cell.getErrorCellValue();
             default:
                 return dataFormatter.formatCellValue(cell);
